@@ -55,6 +55,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,su
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:6px 6px 6px 0;vertical-align:middle}th{font-size:13px;color:var(--soft)}
 td input{margin:0}
+tbody[hidden],button[hidden]{display:none!important}#mas{margin-top:12px}
 input[type=date]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}
 #barra{display:none}.acc{display:flex;gap:10px;flex-wrap:wrap}#pdfMsg:empty{display:none}
 @media(max-width:900px){
@@ -173,8 +174,9 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
       <h3>Base 1: los 3 meses antes del prenatal</h3>
       <table><thead><tr><th>Mes</th><th>Remuneración neta</th><th>Subsidios</th></tr></thead><tbody id="tb1"></tbody></table>
       <h3>Base 2: 3 meses previos a la concepción</h3>
-      <p class="hint">Si tuviste ingresos en los 3 primeros meses de la lista, basta con completar esos. Si en alguno no tuviste, sigue con los de más abajo: la ley permite buscar los 3 meses dentro de estos 6.</p>
-      <table><thead><tr><th>Mes</th><th>Remuneración neta</th><th>Subsidios</th></tr></thead><tbody id="tb2"></tbody></table>
+      <p class="hint">Si en alguno no tuviste ingresos, pon 0 y completa también los 3 meses anteriores: la ley permite usarlos para reunir 3 meses con ingresos.</p>
+      <table><thead><tr><th>Mes</th><th>Remuneración neta</th><th>Subsidios</th></tr></thead><tbody id="tb2"></tbody><tbody id="tb2b" hidden></tbody></table>
+      <button type="button" id="mas">No tuve ingresos en alguno de estos meses</button>
     </fieldset>
 
     <fieldset>
@@ -242,7 +244,7 @@ const fecha = d => d.toLocaleDateString('es-CL',{day:'numeric',month:'short',yea
 const PAGA = {ccaf:'la Caja de Compensación a la que está afiliado tu empleador', fonasa:'la COMPIN (Fonasa), ya que tu empleador no tiene Caja de Compensación', isapre:'tu Isapre'};
 
 // Ejemplo marcado: prenatal desde el 1 de diciembre de 2026.
-const EJ = {inicio:'2026-12-01', b1:[900000,900000,900000], b2:[600000,600000,600000,600000,600000,600000]};
+const EJ = {inicio:'2026-12-01', b1:[900000,900000,900000], b2:[600000,600000,600000]};
 let ipcSrc = 'incompleto';
 
 // Conteo anónimo en GoatCounter, sin cookies ni código externo. Solo viaja el nombre del evento: nunca montos, fechas ni resultados.
@@ -259,7 +261,10 @@ let ingresoPropio = false, contado = false, espera;
 
 const fila = k => `<tr><td id="l${k}"></td><td data-l="Remuneración neta"><input id="r${k}" inputmode="numeric" aria-label="Remuneración neta mes ${k}"></td><td data-l="Subsidios"><input id="s${k}" inputmode="numeric" aria-label="Subsidios mes ${k}"></td></tr>`;
 $('tb1').innerHTML = [1,2,3].map(fila).join('');
-$('tb2').innerHTML = [8,9,10,11,12,13].map(fila).join('');
+$('tb2').innerHTML = [8,9,10].map(fila).join('');
+$('tb2b').innerHTML = [11,12,13].map(fila).join('');
+// Meses 11 a 13: solo se necesitan si en alguno de los 3 primeros no hubo ingresos.
+const masMeses = ver => { $('tb2b').hidden = !ver; $('mas').hidden = ver; };
 $('ipcBox').innerHTML = [0,1,2,3,4,5,6].map(i => `<label for="i${i}"><span id="il${i}"></span><input id="i${i}" autocomplete="off"></label>`).join('');
 $('ver').textContent = Calc.VERSION;
 
@@ -267,7 +272,7 @@ const fmt = el => { const v = num(el.value); if (v !== null) el.value = v.toLoca
 const setEj = () => {
   $('inicio').value = EJ.inicio;
   [1,2,3].forEach((k,i) => { $('r'+k).value = EJ.b1[i].toLocaleString('es-CL'); $('s'+k).value = ''; });
-  [8,9,10,11,12,13].forEach((k,i) => { $('r'+k).value = EJ.b2[i].toLocaleString('es-CL'); $('s'+k).value = ''; });
+  [8,9,10].forEach((k,i) => { $('r'+k).value = EJ.b2[i].toLocaleString('es-CL'); $('s'+k).value = ''; });
 };
 
 const mesInicio = () => { const v = $('inicio').value; return v ? v.slice(0,7) : null; };
@@ -425,11 +430,12 @@ const ob = new IntersectionObserver(es => { es.forEach(e => vis[e.target.id] = e
 ob.observe($('form')); ob.observe($('res'));
 
 setEj();
-document.querySelectorAll('#tb1 input,#tb2 input').forEach(el => el.addEventListener('blur', () => fmt(el)));
-$('form').addEventListener('input', e => { if (/^i\d$/.test(e.target.id)) ipcSrc = 'manual'; if (/^[rs]\d+$/.test(e.target.id)) ingresoPropio = true; $('ejemplo').hidden = true; calc(); });
+document.querySelectorAll('tbody input').forEach(el => el.addEventListener('blur', () => fmt(el)));
+$('form').addEventListener('input', e => { if (/^i\d$/.test(e.target.id)) ipcSrc = 'manual'; if (/^[rs]\d+$/.test(e.target.id)) ingresoPropio = true; if ([8,9,10].some(k => val(k) === 0)) masMeses(true); $('ejemplo').hidden = true; calc(); });
 $('form').addEventListener('change', calc);
 $('form').addEventListener('submit', e => e.preventDefault());
-$('limpiar').onclick = () => { document.querySelectorAll('#tb1 input,#tb2 input').forEach(el => el.value = ''); $('ejemplo').hidden = true; calc(); };
+$('mas').onclick = () => { masMeses(true); $('r11').focus(); };
+$('limpiar').onclick = () => { document.querySelectorAll('tbody input').forEach(el => el.value = ''); masMeses(false); $('ejemplo').hidden = true; calc(); };
 $('ig').onclick = () => contar('instagram', 'Clic al Instagram');
 calc();
 contar('/', document.title, false);
