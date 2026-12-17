@@ -4,6 +4,7 @@ Calculadora referencial del subsidio maternal (prenatal, postnatal y postnatal p
 
 - `index.html`: página e interfaz.
 - `calc.js`: motor de cálculo (DFL 44 art. 8, Ley 20.545). Sin dependencias.
+- `pdf.js`: genera en el navegador el PDF de la simulación. Sin dependencias ni envío de datos.
 - `test.js`: pruebas de aceptación, ejecutar con `node test.js`.
 
 ## Actualizar parámetros

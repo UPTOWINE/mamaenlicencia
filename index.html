@@ -55,6 +55,22 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,su
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:6px 6px 6px 0;vertical-align:middle}th{font-size:13px;color:var(--soft)}
 td input{margin:0}
+input[type=date]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}
+#barra{display:none}.acc{display:flex;gap:10px;flex-wrap:wrap}#pdfMsg:empty{display:none}
+@media(max-width:900px){
+  #barra{position:fixed;inset:auto 0 0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(5vw,16px);background:var(--deep);color:#fff;box-shadow:0 -6px 20px rgb(8 76 82/.25);transition:transform .2s}
+  #barra.oculta{transform:translateY(110%);visibility:hidden}
+  #barra span{font-size:13px;line-height:1.25}#barra b{display:block;font:800 21px/1.15 var(--head);font-variant-numeric:tabular-nums}
+  #barra .btn{background:var(--lime);border-color:var(--lime);color:var(--ink);flex:none}
+}
+@media(max-width:560px){
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table,tbody{display:block}
+  tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line)}
+  tbody td{display:block;padding:0}tbody td:first-child{grid-column:1/-1;font-weight:700}tbody td:first-child::first-letter{text-transform:uppercase}
+  tbody td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--soft);margin-bottom:3px}
+  .acc button{flex:1 1 100%;justify-content:center}
+}
 .tag{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:2px 11px;background:var(--mist)}
 .tag.on{background:var(--lime)}
 button,.btn{font:700 15px/1.2 var(--head);display:inline-flex;align-items:center;min-height:46px;padding:10px 20px;border-radius:99px;border:2px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer;text-decoration:none}
@@ -72,7 +88,7 @@ button.pri,.btn{background:var(--teal);color:#fff}button.pri:hover,.btn:hover{ba
 .warn{background:#fff3cf;border-radius:14px;padding:11px 15px;margin:10px 0;font-size:15px}
 .err{background:#ffe1e1}
 #ejemplo{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:0 0 24px;background:var(--mist)}#ejemplo[hidden]{display:none}#ejemplo span{flex:1 1 220px}
-details{margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"";width:8px;height:8px;border:solid var(--teal);border-width:0 2.5px 2.5px 0;transform:rotate(-45deg);margin:0 4px}details[open] summary::before{transform:rotate(45deg)}
 .steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:24px 0 0}
 .steps li{background:#fff;border-radius:20px;padding:22px}
 .steps b{font:800 18px/1.25 var(--head);color:var(--teal);display:block;margin-bottom:6px}
@@ -84,7 +100,7 @@ ol.steps{counter-reset:p}ol.steps li::before{counter-increment:p;content:counter
 footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px) 40px}footer a{color:var(--lime)}footer p{max-width:85ch}
 .fwave{display:block;width:100%;height:clamp(50px,7vw,100px);margin-bottom:-1px}
 .small{font-size:14px;color:var(--soft)}
-@media print{header,.hero,.ig,#form,footer,.fwave,#como,#norma,.noprint{display:none!important}.grid{display:block}.hero+.band{margin:0}.card{box-shadow:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{#barra,header,.hero,.ig,#form,footer,.fwave,#como,#norma,.noprint{display:none!important}.grid{display:block}.hero+.band{margin:0}.card{box-shadow:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -170,6 +186,7 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
   </form>
 
   <aside id="res" class="card" aria-live="polite"></aside>
+  <div id="barra"><span id="barraTxt"></span><a class="btn" href="#res">Ver resultado</a></div>
   </div>
 </div></section>
 
@@ -212,6 +229,7 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
 </div></footer>
 
 <script src="calc.js"></script>
+<script src="pdf.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -227,10 +245,10 @@ const PAGA = {ccaf:'la Caja de Compensación a la que está afiliado tu empleado
 const EJ = {inicio:'2026-12-01', b1:[900000,900000,900000], b2:[600000,600000,600000,600000,600000,600000]};
 let ipcSrc = 'incompleto';
 
-const fila = k => `<tr><td id="l${k}"></td><td><input id="r${k}" inputmode="numeric" aria-label="Remuneración neta mes ${k}"></td><td><input id="s${k}" inputmode="numeric" aria-label="Subsidios mes ${k}"></td></tr>`;
+const fila = k => `<tr><td id="l${k}"></td><td data-l="Remuneración neta"><input id="r${k}" inputmode="numeric" aria-label="Remuneración neta mes ${k}"></td><td data-l="Subsidios"><input id="s${k}" inputmode="numeric" aria-label="Subsidios mes ${k}"></td></tr>`;
 $('tb1').innerHTML = [1,2,3].map(fila).join('');
 $('tb2').innerHTML = [8,9,10,11,12,13].map(fila).join('');
-$('ipcBox').innerHTML = [0,1,2,3,4,5,6].map(i => `<label for="i${i}"><span id="il${i}"></span><input id="i${i}" inputmode="decimal"></label>`).join('');
+$('ipcBox').innerHTML = [0,1,2,3,4,5,6].map(i => `<label for="i${i}"><span id="il${i}"></span><input id="i${i}" autocomplete="off"></label>`).join('');
 $('ver').textContent = Calc.VERSION;
 
 const fmt = el => { const v = num(el.value); if (v !== null) el.value = v.toLocaleString('es-CL'); };
@@ -278,6 +296,47 @@ async function cargarIPC(y, m) {
 
 const val = k => { const r = num($('r'+k).value), s = num($('s'+k).value); return r === null && s === null ? null : (r||0) + (s||0); };
 
+const maxPadre = () => $('pppP').checked ? 12 : 6;
+const datosPDF = (r, per, avisos) => {
+  const mm = l => l.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}`).join(' + '), v = num($('recibido').value), dif = v === null ? 0 : r.totalMadre - v;
+  const nd = id => dec($(id).value), op = s => s === null ? 'no indicado' : s;
+  return {
+    hoy: fecha(new Date()), version: Calc.VERSION, ejemplo: !$('ejemplo').hidden,
+    diario: clp(r.diario), mensual: clp(r.equivalente30), total: clp(r.totalMadre),
+    periodos: per.map(p => [p.nombre + (p.quien === 'Padre' ? ' (padre)' : ''), `${fecha(p.desde)} al ${fecha(p.hasta)}`, String(p.dias), p.diario == null ? '' : clp(p.diario), p.total == null ? 'Según sus ingresos' : clp(p.total)]),
+    paga: `Lo paga ${PAGA[$('salud').value]}. Antes del pago puede descontarse la cotización de cesantía de cargo tuyo.`,
+    calculo: [
+      `Base 1: (${mm(r.b1Meses)}) ÷ 90 = ${clp(Math.round(r.B1))} por día.`,
+      `Base 2: (${mm(r.b2Meses)}) ÷ ${30*r.b2Meses.length} = ${clp(Math.round(r.B2base))}; con IPC acumulado de ${pct(r.ipc)} y 10% adicional = ${clp(Math.round(r.B2))} por día.`,
+      `IPC mensual usado: ${[0,1,2,3,4,5,6].map(i => $('il'+i).textContent.replace(' (%)','') + ' ' + pct(dec($('i'+i).value))).join(', ')}.`,
+      `Se paga la base menor: ${r.B1 <= r.B2 ? 'Base 1' : 'Base 2'}${r.usaMinimo ? ', elevada al subsidio mínimo legal' : ''}.`],
+    ingresos: [1,2,3,8,9,10,11,12,13].map(k => [`${$('l'+k).textContent} (Base ${k < 4 ? 1 : 2})`, ...['r','s'].map(c => { const n = num($(c+k).value); return n === null ? '–' : clp(n); })]),
+    datos: [
+      `Inicio del prenatal: ${fecha(per[0].desde)}. Días de prenatal: ${nd('pre') ?? 42}. Días de prórroga: ${nd('pro') || 0}.`,
+      `Sistema de salud: ${$('salud').selectedOptions[0].textContent}.`,
+      `Número de bebés: ${nd('nac') || 1}. Semana de gestación al nacer: ${op(nd('sem'))}. Peso al nacer: ${nd('peso') === null ? 'no indicado' : nd('peso').toLocaleString('es-CL') + ' g'}.`,
+      `Postnatal parental: ${$('pppP').checked ? 'media jornada' : 'jornada completa'}. Semanas traspasadas al padre: ${Math.min(Math.max(0, nd('padre') || 0), maxPadre())}.`],
+    avisos: r.prematuro ? [...avisos, 'Se aplicó la extensión por prematurez o bajo peso.'] : avisos,
+    comparacion: v === null ? '' : `Te pagaron ${clp(v)} y el total estimado es ${clp(r.totalMadre)}. ${dif > 0 ? `Diferencia de ${clp(dif)} a tu favor según esta estimación. Puedes pedir la revisión a la entidad pagadora o reclamar a la SUSESO.` : dif < 0 ? `Te pagaron ${clp(-dif)} más que esta estimación.` : 'No hay diferencia.'}`,
+  };
+};
+
+async function descargar(d) {
+  const msg = t => $('pdfMsg').textContent = t;
+  const nombre = `simulacion-subsidio-maternal-${$('inicio').value}.pdf`;
+  const archivo = new File([PDFSimulacion.simulacion(d)], nombre, {type:'application/pdf'});
+  msg('');
+  // El navegador interno de Instagram y Facebook no descarga archivos: ahí se usa el menú Compartir, si existe.
+  if (/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)) {
+    try { if (navigator.canShare?.({files:[archivo]})) { await navigator.share({files:[archivo]}); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    msg('El navegador de Instagram no permite descargar archivos. Abre el menú de arriba a la derecha y elige abrir en tu navegador (Chrome o Safari); ahí tendrás que ingresar los datos de nuevo. Si prefieres no salir, usa «Copiar resumen».');
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(archivo); a.download = nombre;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  msg(`PDF listo: búscalo en tus descargas como ${nombre}.`);
+}
+
 function calc() {
   etiquetas();
   const ipcVals = [0,1,2,3,4,5,6].map(i => dec($('i'+i).value));
@@ -286,9 +345,10 @@ function calc() {
   const SRC = {oficial:['Cargado automáticamente',1], manual:['Ingresado por ti',0], incompleto:['Faltan meses',0]};
   $('ipcSrc').textContent = SRC[ipcSrc][0]; $('ipcSrc').className = 'tag' + (SRC[ipcSrc][1] ? ' on' : '');
   const parcial = $('pppP').checked;
-  $('padreMax').textContent = `Máximo ${parcial ? 12 : 6}, al final del período`;
+  $('padreMax').textContent = `Máximo ${maxPadre()}, al final del período`;
 
-  const res = $('res');
+  const res = $('res'), barra = v => $('barraTxt').innerHTML = v;
+  barra('Tu subsidio diario<b>Faltan datos</b>');
   if (!mesInicio()) { res.innerHTML = '<h2>Tu resultado</h2><p>Ingresa la fecha de inicio del prenatal.</p>'; return; }
   const meses = {}; [1,2,3,8,9,10,11,12,13].forEach(k => meses[k] = val(k));
   const r = Calc.calcular({inicio: mesInicio(), meses, ipc, prenatalDias: dec($('pre').value) ?? 42, prorroga: dec($('pro').value) || 0,
@@ -300,6 +360,7 @@ function calc() {
 
   if (!r.ok) { res.innerHTML = `<h2>Tu resultado</h2>${r.errores.map(e => `<p class="warn err">${e}</p>`).join('')}${av}`; return; }
 
+  barra(`Tu subsidio diario<b>${clp(r.diario)}</b>`);
   const mx = Math.max(r.B1, r.B2), b1min = r.B1 <= r.B2;
   const [y,m,d] = $('inicio').value.split('-').map(Number);
   let t = new Date(y, m-1, d);
@@ -330,10 +391,11 @@ function calc() {
     </details>
     <label for="recibido" class="noprint" style="margin-top:14px">¿Cuánto te pagaron? <small>Opcional, para comparar con el total</small><input id="recibido" inputmode="numeric" value="${$('recibido')?.value ?? ''}"></label>
     <p id="dif"></p>
-    <p class="noprint" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="pri" id="copiar">Copiar resumen</button><button type="button" id="imprimir">Imprimir o guardar PDF</button></p>`;
+    <p class="noprint acc"><button type="button" class="pri" id="pdf">Descargar PDF</button><button type="button" id="copiar">Copiar resumen</button></p>
+    <p class="warn noprint" id="pdfMsg" role="status"></p>`;
   const dif = () => { const v = num($('recibido').value); $('dif').innerHTML = v === null ? '' : `Diferencia: <b>${clp(r.totalMadre - v)}</b> ${r.totalMadre - v > 0 ? 'a tu favor según esta estimación. Puedes pedir la revisión a la entidad pagadora o reclamar a la SUSESO.' : ''}`; };
   $('recibido').oninput = dif; dif();
-  $('imprimir').onclick = () => { try { print(); } catch {} };
+  $('pdf').onclick = () => descargar(datosPDF(r, per, avisos));
   $('copiar').onclick = async e => {
     const txt = [`Subsidio maternal estimado (mamaenlicencia.cl, ${Calc.VERSION})`, `Inicio prenatal: ${$('inicio').value}`,
       `Base 1: ${clp(Math.round(r.B1))} · Base 2: ${clp(Math.round(r.B2))} (IPC ${pct(r.ipc)})`, `Subsidio diario: ${clp(r.diario)}`,
@@ -342,6 +404,11 @@ function calc() {
     try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copiado'; } catch { e.target.textContent = 'No se pudo copiar'; }
   };
 }
+
+// La barra del celular solo acompaña mientras se llena el formulario.
+const vis = {};
+const ob = new IntersectionObserver(es => { es.forEach(e => vis[e.target.id] = e.isIntersecting); $('barra').classList.toggle('oculta', !vis.form || vis.res); });
+ob.observe($('form')); ob.observe($('res'));
 
 setEj();
 document.querySelectorAll('#tb1 input,#tb2 input').forEach(el => el.addEventListener('blur', () => fmt(el)));
