@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mamá en licencia</title>
+<meta name="claude:search" content="Calculadora gratuita de subsidio maternal en Chile: prenatal, postnatal y postnatal parental. La persona ingresa sus ingresos mes a mes y la fecha de inicio del prenatal, y ve el subsidio diario, las dos bases de cálculo, el calendario de días y el total estimado. Página rosada y celeste con tipografía redondeada, al estilo de un sitio de orientación para madres trabajadoras.">
+<meta name="description" content="Calcula gratis tu subsidio de prenatal, postnatal y postnatal parental en Chile. Desglose de Base 1, Base 2, IPC y días, según el DFL 44 y la Ley 20.545.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d0f1a);--ink:light-dark(#2b1027,#fbe9f3);--pink:light-dark(#ffd3e8,#4a1a3b);--rose:#e2448f;--cyan:light-dark(#0f9fbd,#3fd0ec);--card:light-dark(#fff,#2a1726);--line:light-dark(#efc3da,#5a2b4c);--soft:light-dark(#6e4a64,#d9b6cb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2","Nunito Sans",system-ui,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px;margin-top:1.2em}
+a{color:var(--rose)}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:auto}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:14px max(5vw,16px);background:var(--pink)}
+.logo{font:800 24px "Baloo 2",sans-serif;color:var(--ink);text-decoration:none}.logo b{color:var(--rose)}
+nav{display:flex;gap:18px;flex-wrap:wrap}nav a{color:var(--ink);font-weight:700;text-decoration:none}
+#calc{background:var(--pink);padding-top:12px}
+.lead{max-width:62ch;font-size:17px;margin:0 0 24px}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:22px;padding:clamp(16px,2.5vw,28px)}
+#res{position:sticky;top:16px}@media(max-width:900px){#res{position:static}}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend{font:800 22px "Baloo 2",sans-serif;color:var(--rose);padding:0;margin-bottom:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-weight:700;font-size:14px}
+label small,.hint{display:block;font-weight:400;color:var(--soft);font-size:13px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;margin-top:4px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg label{flex:1 1 140px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.seg input{width:auto;min-height:0;margin:0 6px 0 0;accent-color:var(--rose)}
+.seg label:has(input:checked){border-color:var(--rose);background:var(--pink)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px 6px 6px 0;vertical-align:middle}th{font-size:13px;color:var(--soft)}
+td input{margin:0}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:1px 10px;background:var(--pink)}
+.tag.on{background:var(--cyan);color:#fff}
+button{font:700 16px "Nunito Sans",sans-serif;min-height:44px;padding:8px 18px;border-radius:99px;border:2px solid var(--rose);background:transparent;color:var(--ink);cursor:pointer}
+button.pri{background:var(--rose);color:#fff}
+.big{font:800 clamp(40px,6vw,60px)/1 "Baloo 2",sans-serif;color:var(--rose);margin:4px 0}
+.bars div{margin:10px 0}.bar{height:16px;border-radius:99px;background:var(--line);margin-top:4px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--soft)}.bar i.min{background:var(--rose)}
+.tl{display:flex;height:34px;border-radius:12px;overflow:hidden;margin:14px 0 6px}
+.tl span{display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
+.p0{background:var(--rose)}.p1{background:#b0307a}.p2{background:var(--cyan)}.p3{background:#3d6fd6}
+.per{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.per i{width:14px;height:14px;border-radius:4px;margin-top:4px}.per b{text-align:right}
+.tot{display:flex;justify-content:space-between;gap:12px;font:800 22px "Baloo 2",sans-serif;border-top:2px solid var(--ink);padding-top:10px;margin-top:4px}
+.warn{background:light-dark(#fff4d6,#3b2f10);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:15px}
+.err{background:light-dark(#ffe0e0,#4a1515)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin-top:20px}
+.steps div{border-top:6px solid var(--cyan);padding-top:12px}.steps b{font:800 22px "Baloo 2",sans-serif;display:block}
+#norma ul{columns:2 300px;padding-left:1.1em}#norma li{margin-bottom:8px;break-inside:avoid}
+footer{background:var(--ink);color:var(--bg);font-size:14px}footer a{color:var(--pink)}
+.small{font-size:13px;color:var(--soft)}
+@media print{header,nav,#form,footer,#como,#norma,.noprint{display:none!important}.grid{display:block}#calc{background:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#calc">mamá<b>en</b>licencia.cl</a>
+  <nav><a href="#calc">Calculadora</a><a href="#como">Cómo se calcula</a><a href="#norma">Normativa</a></nav>
+</header>
+
+<section id="calc" class="band"><div class="wrap">
+  <h1>¿Cuánto te pagarán en tu licencia maternal?</h1>
+  <p class="lead">Estima tu subsidio de prenatal, postnatal y postnatal parental con el desglose completo, para que puedas compararlo con lo que te depositen. Gratis y sin registrarte: tus datos no salen de tu navegador.</p>
+
+  <div class="grid">
+  <form id="form" class="card" autocomplete="off">
+    <p class="warn" id="ejemplo">Está cargado un <b>ejemplo</b>. Reemplaza los montos con los de tus liquidaciones. <button type="button" id="limpiar">Borrar ejemplo</button></p>
+
+    <fieldset>
+      <legend>Tu licencia</legend>
+      <div class="row">
+        <label for="inicio">Inicio del prenatal<input type="date" id="inicio" required></label>
+        <label for="pre">Días de prenatal<small>Normalmente 42</small><input id="pre" type="number" min="0" max="120" value="42"></label>
+        <label for="pro">Días de prórroga<small>Si el parto fue después de lo previsto</small><input id="pro" type="number" min="0" max="120" value="0"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label for="salud">Sistema de salud
+          <select id="salud"><option value="ccaf">Fonasa, empleador con Caja de Compensación</option><option value="fonasa">Fonasa, empleador sin Caja</option><option value="isapre">Isapre</option></select></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tu parto</legend>
+      <div class="row">
+        <label for="nac">Número de bebés<input id="nac" type="number" min="1" max="8" value="1"></label>
+        <label for="sem">Semana de gestación al nacer<small>Opcional</small><input id="sem" type="number" min="20" max="45" placeholder="Ej. 39"></label>
+        <label for="peso">Peso al nacer (g)<small>Opcional</small><input id="peso" type="number" min="300" max="6000" placeholder="Ej. 3200"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Postnatal parental</legend>
+      <div class="seg">
+        <label><input type="radio" name="ppp" id="pppC" value="completa" checked>Jornada completa<small>12 semanas al 100%</small></label>
+        <label><input type="radio" name="ppp" id="pppP" value="parcial">Media jornada<small>18 semanas al 50%</small></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label for="padre">Semanas que traspasas al padre<small id="padreMax">Máximo 6, al final del período</small><input id="padre" type="number" min="0" max="12" value="0"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tus ingresos mes a mes</legend>
+      <p class="hint">Ingresa la <b>remuneración neta</b> de cada mes (imponible menos AFP, salud, cesantía e impuesto) y, aparte, los <b>subsidios</b> que recibiste ese mes (por ejemplo, otra licencia). No uses el líquido depositado en el banco: puede incluir anticipos o descuentos que no corresponden. Deja vacío lo que no sepas y pon 0 si no tuviste ingresos.</p>
+      <h3>Base 1: los 3 meses antes del prenatal</h3>
+      <table><thead><tr><th>Mes</th><th>Remuneración neta</th><th>Subsidios</th></tr></thead><tbody id="tb1"></tbody></table>
+      <h3>Base 2: del 8.º al 13.º mes antes</h3>
+      <p class="hint">Se usan hasta 3 meses con ingresos, empezando por el más reciente.</p>
+      <table><thead><tr><th>Mes</th><th>Remuneración neta</th><th>Subsidios</th></tr></thead><tbody id="tb2"></tbody></table>
+    </fieldset>
+
+    <fieldset>
+      <legend>Reajuste por IPC</legend>
+      <p class="hint" id="ipcInfo"></p>
+      <div class="row" id="ipcBox"></div>
+      <p><b>IPC acumulado: <span id="ipcAcc">–</span></b> <span class="tag" id="ipcSrc"></span></p>
+    </fieldset>
+  </form>
+
+  <aside id="res" class="card" aria-live="polite"></aside>
+  </div>
+</div></section>
+
+<section id="como" class="band"><div class="wrap">
+  <h2>¿Cómo se hace el cálculo?</h2>
+  <p class="lead">El subsidio maternal compara dos promedios y te paga el más bajo (artículo 8 del DFL 44, modificado por la Ley 20.545). No hay días de carencia: se paga desde el primer día.</p>
+  <div class="steps">
+    <div><b>Base 1</b>Suma de remuneraciones netas y subsidios de los 3 meses antes de iniciar el prenatal, dividida por 90.</div>
+    <div><b>Base 2</b>Hasta 3 meses con ingresos entre el 8.º y 13.º mes antes del prenatal (antes del embarazo), divididos por 30 por cada mes.</div>
+    <div><b>IPC + 10%</b>La Base 2 se reajusta por la variación del IPC de los 7 meses anteriores al mes previo al prenatal, y luego sube un 10%.</div>
+    <div><b>El menor</b>Se paga la base más baja por cada día de licencia, nunca bajo el subsidio mínimo legal. El postnatal parental a media jornada paga el 50%.</div>
+  </div>
+  <h3>Cuántos días te corresponden</h3>
+  <div class="steps">
+    <div><b>Prenatal · 42 días</b>Seis semanas antes del parto. Se prorroga si el bebé nace después de la fecha prevista.</div>
+    <div><b>Postnatal · 84 días</b>126 días si nace antes de la semana 33 o pesa menos de 1.500 g. Parto múltiple: 7 días más por cada bebé adicional (se aplica la mayor extensión, no se suman).</div>
+    <div><b>Parental · 84 o 126 días</b>12 semanas a jornada completa o 18 a media jornada. Desde la 7.ª semana puedes traspasar hasta 6 (o 12) semanas al padre; él recibe un subsidio calculado con sus propios ingresos.</div>
+  </div>
+</div></section>
+
+<section id="norma" class="band" style="background:var(--pink)"><div class="wrap">
+  <h2>Normativa y fuentes</h2>
+  <ul>
+    <li><a href="https://www.suseso.gob.cl/612/w3-propertyvalue-222048.html">DFL 44 de 1978, artículo 8: bases de cálculo y límite maternal</a></li>
+    <li><a href="https://www.spensiones.cl/portal/institucional/594/w3-article-16885.html">Topes imponibles 2026, Superintendencia de Pensiones</a></li>
+    <li><a href="https://www.suseso.gob.cl/612/w3-article-577932.html">Dictamen SUSESO 59327-2018</a></li>
+    <li><a href="https://www.suseso.gob.cl/">Superintendencia de Seguridad Social (SUSESO): subsidio mínimo y Compendio</a></li>
+    <li><a href="https://www.ine.gob.cl/">INE: Índice de Precios al Consumidor</a></li>
+    <li><a href="https://mindicador.cl/">mindicador.cl: fuente usada para cargar el IPC automáticamente</a></li>
+  </ul>
+  <p class="small">Subsidio mínimo usado: $5.791 diarios desde enero 2026 y $5.947 desde mayo 2026 (SUSESO). Reglas del cálculo: <span id="ver"></span>.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p><b>mamaenlicencia.cl</b> · Orientación para madres trabajadoras.</p>
+  <p>Esta calculadora entrega una <b>estimación referencial</b> para trabajadoras dependientes del sector privado. No determina tu derecho al beneficio ni garantiza montos: la cifra final la fija la entidad pagadora con tus liquidaciones. Independientes, funcionarias públicas, mujeres sin contrato vigente o con varios empleadores requieren un cálculo distinto. No guardamos tus datos.</p>
+</div></footer>
+
+<script src="calc.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const clp = n => n == null ? '–' : new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
+const pct = n => (n >= 0 ? '' : '−') + Math.abs(n).toLocaleString('es-CL',{maximumFractionDigits:2}) + '%';
+const num = s => { s = String(s).replace(/[^\d]/g,''); return s === '' ? null : Number(s); };
+const dec = s => { s = String(s).trim().replace(',', '.'); return s === '' || isNaN(s) ? null : Number(s); };
+const fecha = d => d.toLocaleDateString('es-CL',{day:'numeric',month:'short',year:'numeric'});
+const PAGA = {ccaf:'la Caja de Compensación a la que está afiliado tu empleador', fonasa:'la COMPIN (Fonasa), ya que tu empleador no tiene Caja de Compensación', isapre:'tu Isapre'};
+
+// Ejemplo marcado: prenatal desde el 1 de diciembre de 2026.
+const EJ = {inicio:'2026-12-01', b1:[900000,900000,900000], b2:[600000,600000,600000,600000,600000,600000], ipc:[0.3,0.4,0.2,0.5,0.6,0.1,0.4]};
+let ipcSrc = 'ejemplo';
+
+const fila = k => `<tr><td id="l${k}"></td><td><input id="r${k}" inputmode="numeric" aria-label="Remuneración neta mes ${k}"></td><td><input id="s${k}" inputmode="numeric" aria-label="Subsidios mes ${k}"></td></tr>`;
+$('tb1').innerHTML = [1,2,3].map(fila).join('');
+$('tb2').innerHTML = [8,9,10,11,12,13].map(fila).join('');
+$('ipcBox').innerHTML = [0,1,2,3,4,5,6].map(i => `<label for="i${i}"><span id="il${i}"></span><input id="i${i}" inputmode="decimal"></label>`).join('');
+$('ver').textContent = Calc.VERSION;
+
+const fmt = el => { const v = num(el.value); if (v !== null) el.value = v.toLocaleString('es-CL'); };
+const setEj = () => {
+  $('inicio').value = EJ.inicio;
+  [1,2,3].forEach((k,i) => { $('r'+k).value = EJ.b1[i].toLocaleString('es-CL'); $('s'+k).value = ''; });
+  [8,9,10,11,12,13].forEach((k,i) => { $('r'+k).value = EJ.b2[i].toLocaleString('es-CL'); $('s'+k).value = ''; });
+  EJ.ipc.forEach((v,i) => $('i'+i).value = String(v).replace('.', ','));
+};
+
+const mesInicio = () => { const v = $('inicio').value; return v ? v.slice(0,7) : null; };
+let lastMes = null;
+const etiquetas = () => {
+  const mi = mesInicio(); if (!mi) return;
+  const [y,m] = mi.split('-').map(Number), M = y*12 + m-1;
+  [1,2,3,8,9,10,11,12,13].forEach(k => { const i = M-k; $('l'+k).textContent = `${MES[i%12]} ${Math.floor(i/12)}`; });
+  Calc.mesesIPC(y,m).forEach((x,i) => $('il'+i).textContent = `${MES[x.m-1]} ${x.y} (%)`);
+  const a = Calc.mesesIPC(y,m);
+  $('ipcInfo').textContent = `Variación mensual del IPC de ${MES[a[0].m-1]} ${a[0].y} a ${MES[a[6].m-1]} ${a[6].y}, según el INE. Se acumula multiplicando los factores, no sumando porcentajes.`;
+  if (mi !== lastMes) { lastMes = mi; cargarIPC(y,m); }
+};
+
+// Carga automática del IPC desde mindicador.cl (datos INE/Banco Central). Si falla, quedan los campos para ingreso manual.
+async function cargarIPC(y, m) {
+  const meses = Calc.mesesIPC(y,m), años = [...new Set(meses.map(x => x.y))];
+  try {
+    const series = await Promise.all(años.map(a => fetch(`https://mindicador.cl/api/ipc/${a}`).then(r => { if (!r.ok) throw 0; return r.json(); })));
+    const mapa = {};
+    series.forEach(s => s.serie.forEach(p => mapa[p.fecha.slice(0,7)] = p.valor));
+    const vals = meses.map(x => mapa[`${x.y}-${String(x.m).padStart(2,'0')}`]);
+    if (mesInicio() !== `${y}-${String(m).padStart(2,'0')}`) return;
+    vals.forEach((v,i) => $('i'+i).value = v == null ? '' : String(v).replace('.', ','));
+    ipcSrc = vals.some(v => v == null) ? 'incompleto' : 'oficial';
+  } catch { if (ipcSrc !== 'ejemplo') ipcSrc = 'manual'; }
+  calc();
+}
+
+const val = k => { const r = num($('r'+k).value), s = num($('s'+k).value); return r === null && s === null ? null : (r||0) + (s||0); };
+
+function calc() {
+  etiquetas();
+  const ipcVals = [0,1,2,3,4,5,6].map(i => dec($('i'+i).value));
+  const ipc = ipcVals.some(v => v === null) ? null : Calc.ipcAcumulado(ipcVals);
+  $('ipcAcc').textContent = ipc === null ? 'faltan meses' : pct(ipc);
+  const SRC = {ejemplo:['Valores de ejemplo',0], oficial:['Cargado automáticamente',1], manual:['Ingresado por ti',0], incompleto:['Faltan meses aún no publicados',0]};
+  $('ipcSrc').textContent = SRC[ipcSrc][0]; $('ipcSrc').className = 'tag' + (SRC[ipcSrc][1] ? ' on' : '');
+  const parcial = $('pppP').checked;
+  $('padreMax').textContent = `Máximo ${parcial ? 12 : 6}, al final del período`;
+
+  const res = $('res');
+  if (!mesInicio()) { res.innerHTML = '<h2>Tu resultado</h2><p>Ingresa la fecha de inicio del prenatal.</p>'; return; }
+  const meses = {}; [1,2,3,8,9,10,11,12,13].forEach(k => meses[k] = val(k));
+  const r = Calc.calcular({inicio: mesInicio(), meses, ipc, prenatalDias: dec($('pre').value) ?? 42, prorroga: dec($('pro').value) || 0,
+    nacidos: dec($('nac').value) || 1, semanas: dec($('sem').value), peso: dec($('peso').value), ppp: parcial ? 'parcial' : 'completa', semanasPadre: dec($('padre').value) || 0});
+
+  const avisos = [...r.avisos];
+  if (ipcSrc === 'ejemplo') avisos.unshift('El IPC es de ejemplo: reemplázalo por la variación oficial del INE.');
+  if (ipcSrc === 'incompleto') avisos.unshift('Aún no se publica el IPC de algún mes necesario: el resultado definitivo debe esperar ese dato.');
+  const av = avisos.map(a => `<p class="warn">${a}</p>`).join('');
+
+  if (!r.ok) { res.innerHTML = `<h2>Tu resultado</h2>${r.errores.map(e => `<p class="warn err">${e}</p>`).join('')}${av}`; return; }
+
+  const mx = Math.max(r.B1, r.B2), b1min = r.B1 <= r.B2;
+  const [y,m,d] = $('inicio').value.split('-').map(Number);
+  let t = new Date(y, m-1, d);
+  const totalDias = r.periodos.reduce((s,p) => s + p.dias, 0);
+  const per = r.periodos.map((p,i) => {
+    const desde = new Date(t); t.setDate(t.getDate() + p.dias); const hasta = new Date(t); hasta.setDate(hasta.getDate() - 1);
+    return {...p, i, desde, hasta};
+  });
+
+  res.innerHTML = `
+    <h2>Tu subsidio diario</h2>
+    <p class="big">${clp(r.diario)}</p>
+    <p class="small">Equivale a ${clp(r.equivalente30)} por 30 días${r.usaMinimo ? ' · se aplicó el subsidio mínimo legal' : ''}.</p>
+    <div class="bars">
+      <div>Base 1 · últimos 3 meses: <b>${clp(Math.round(r.B1))}</b> por día<div class="bar"><i class="${b1min?'min':''}" style="width:${r.B1/mx*100}%"></i></div></div>
+      <div>Base 2 · antes del embarazo, con IPC ${pct(r.ipc)} y +10%: <b>${clp(Math.round(r.B2))}</b> por día<div class="bar"><i class="${b1min?'':'min'}" style="width:${r.B2/mx*100}%"></i></div></div>
+    </div>
+    <p class="small">Se paga la menor: <b>${b1min ? 'Base 1' : 'Base 2'}</b>.</p>
+    <div class="tl" aria-hidden="true">${per.map(p => `<span class="p${p.i}" style="width:${p.dias/totalDias*100}%">${p.dias}</span>`).join('')}</div>
+    ${per.map(p => `<div class="per"><i class="p${p.i}"></i><div><b style="text-align:left">${p.nombre}</b><br><span class="small">${p.quien} · ${p.dias} días · ${fecha(p.desde)} al ${fecha(p.hasta)}${p.diario && p.diario !== r.diario ? ` · ${clp(p.diario)} diarios` : ''}</span></div><b>${p.total == null ? 'Según sus ingresos' : clp(p.total)}</b></div>`).join('')}
+    <div class="tot"><span>Total estimado madre</span><span>${clp(r.totalMadre)}</span></div>
+    <p class="small">Lo paga ${PAGA[$('salud').value]}. Antes del pago puede descontarse la cotización de cesantía de cargo tuyo. ${r.prematuro ? 'Se aplicó la extensión por prematurez o bajo peso.' : ''}</p>
+    ${av}
+    <details class="noprint"><summary>Detalle de meses usados</summary>
+      <p class="small">Base 1: ${r.b1Meses.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}`).join(' · ')} ÷ 90.<br>
+      Base 2: ${r.b2Meses.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}`).join(' · ')} ÷ ${30*r.b2Meses.length} = ${clp(Math.round(r.B2base))}, × ${(1+r.ipc/100).toLocaleString('es-CL',{maximumFractionDigits:4})} (IPC) × 1,10.<br>
+      ${Calc.VERSION}. Calculado el ${fecha(new Date())}.</p>
+    </details>
+    <label for="recibido" class="noprint" style="margin-top:14px">¿Cuánto te pagaron? <small>Opcional, para comparar con el total</small><input id="recibido" inputmode="numeric" value="${$('recibido')?.value ?? ''}"></label>
+    <p id="dif"></p>
+    <p class="noprint" style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="pri" id="copiar">Copiar resumen</button><button type="button" id="imprimir">Imprimir o guardar PDF</button></p>`;
+  const dif = () => { const v = num($('recibido').value); $('dif').innerHTML = v === null ? '' : `Diferencia: <b>${clp(r.totalMadre - v)}</b> ${r.totalMadre - v > 0 ? 'a tu favor según esta estimación. Puedes pedir la revisión a la entidad pagadora o reclamar a la SUSESO.' : ''}`; };
+  $('recibido').oninput = dif; dif();
+  $('imprimir').onclick = () => { try { print(); } catch {} };
+  $('copiar').onclick = async e => {
+    const txt = [`Subsidio maternal estimado (mamaenlicencia.cl, ${Calc.VERSION})`, `Inicio prenatal: ${$('inicio').value}`,
+      `Base 1: ${clp(Math.round(r.B1))} · Base 2: ${clp(Math.round(r.B2))} (IPC ${pct(r.ipc)})`, `Subsidio diario: ${clp(r.diario)}`,
+      ...per.map(p => `${p.nombre} (${p.quien}): ${p.dias} días, ${fecha(p.desde)} a ${fecha(p.hasta)}${p.total == null ? '' : ', ' + clp(p.total)}`),
+      `Total madre: ${clp(r.totalMadre)}`, 'Estimación referencial; no reemplaza la liquidación oficial.'].join('\n');
+    try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copiado'; } catch { e.target.textContent = 'No se pudo copiar'; }
+  };
+}
+
+setEj();
+document.querySelectorAll('#tb1 input,#tb2 input').forEach(el => el.addEventListener('blur', () => fmt(el)));
+$('form').addEventListener('input', e => { if (/^i\d$/.test(e.target.id)) ipcSrc = 'manual'; $('ejemplo').hidden = true; calc(); });
+$('form').addEventListener('change', calc);
+$('form').addEventListener('submit', e => e.preventDefault());
+$('limpiar').onclick = () => { document.querySelectorAll('#tb1 input,#tb2 input').forEach(el => el.value = ''); $('ejemplo').hidden = true; calc(); };
+calc();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
