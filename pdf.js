@@ -35,6 +35,10 @@
         h.push(r ? `${rgb(c)} rg ${p(x + r, Y)} m ${p(X - r, Y)} l ${p(X - k, Y, X, Y - k, X, Y - r)} c ${p(X, Z + r)} l ${p(X, Z + k, X - k, Z, X - r, Z)} c ${p(x + r, Z)} l ${p(x + k, Z, x, Z + k, x, Z + r)} c ${p(x, Y - r)} l ${p(x, Y - k, x + k, Y, x + r, Y)} c f`
           : `${rgb(c)} rg ${p(x, Z, w, a)} re f`);
       },
+      // Trazado SVG de rectas absolutas (M, L, Z), escalado por e.
+      trazo(x, y, d, e, c) {
+        h.push(`${rgb(c)} rg ${d.replace(/([ML])([\d.]+) ([\d.]+)|Z/g, (_, o, a, b) => o ? `${n2(x + a * e)} ${n2(H - y - b * e)} ${o === 'M' ? 'm' : 'l'} ` : 'h ')}f*`);
+      },
       hojas,
       bytes() {
         const obj = ['<</Type/Catalog/Pages 2 0 R>>', '', ...['Helvetica', 'Helvetica-Bold'].map(f => `<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`),
@@ -62,8 +66,8 @@
     const abrir = () => {
       p.hoja();
       p.caja(0, 0, W, 62, TURQ); p.caja(0, 62, W, 5, TEAL); p.caja(0, 67, W, 4, LIMA);
-      p.texto(MX, 33, 'MAMÁS', { t: 20, b: true }); p.texto(MX, 48, 'EN LICENCIA', { t: 10 });
-      p.texto(W - MX, 40, 'mamaenlicencia.cl', { t: 11, b: true, der: true });
+      p.trazo(MX, 4, d.logo, .178, 'ffffff');
+      p.texto(W - MX, 35, 'mamaenlicencia.cl', { t: 11, b: true, der: true });
       y = 94;
     };
     const cabe = a => { if (y + a > H - 66) abrir(); };
