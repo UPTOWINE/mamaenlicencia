@@ -7,6 +7,15 @@
   // ponytail: tabla a mano; agregar nueva fila cuando SUSESO publique otro valor.
   const MINIMOS = [[2026, 1, 5791], [2026, 5, 5947]];
 
+  // Variación mensual del IPC (%), enero a diciembre. Fuente: INE, publicada por el SII (sii.cl, UTM-UTA-IPC).
+  // ponytail: tabla a mano; agregar un valor al final cada mes, cuando el INE publique el dato.
+  const IPC = {
+    2024: [0.7, 0.6, 0.4, 0.5, 0.3, -0.1, 0.7, 0.3, 0.1, 1.0, 0.2, -0.2],
+    2025: [1.1, 0.4, 0.5, 0.2, 0.2, -0.4, 0.9, 0.0, 0.4, 0.0, 0.3, -0.2],
+    2026: [0.4, 0.0, 1.0, 1.3, 0.2, 0.0, 0.1, 0.6, 0.4, 0.5, 0.6],
+  };
+  const ipcMes = (y, m) => IPC[y]?.[m - 1] ?? null;
+
   // Mes como entero (año*12 + mes0) para restar meses sin pelear con Date.
   const idx = (y, m) => y * 12 + (m - 1);
   const ym = i => ({ y: Math.floor(i / 12), m: (i % 12) + 1 });
@@ -82,5 +91,5 @@
     return { ok: true, errores, avisos, version: VERSION, b1Meses, b2Ventana, b2Meses, B1, B2base, B2, ipc, minimo, usaMinimo, diario, equivalente30: diario * 30, prematuro, periodos, totalMadre };
   }
 
-  globalThis.Calc = { calcular, ipcAcumulado, mesesIPC, minimoVigente, VERSION };
+  globalThis.Calc = { calcular, ipcAcumulado, ipcMes, mesesIPC, minimoVigente, VERSION };
 }

@@ -8,7 +8,7 @@ Calculadora referencial del subsidio maternal (prenatal, postnatal y postnatal p
 
 ## Actualizar parámetros
 - Subsidio mínimo: tabla `MINIMOS` en `calc.js` (agregar fila con año, mes y valor publicado por SUSESO).
-- IPC: se carga en el navegador desde mindicador.cl; si falla, la usuaria lo ingresa a mano.
+- IPC: tabla `IPC` en `calc.js`. Cada mes, agregar al final del año la variación mensual que publica el INE (también en sii.cl, UTM-UTA-IPC). Si falta un mes, la página consulta mindicador.cl y, si tampoco está, la usuaria lo ingresa a mano.
 
 ## Publicación
 GitHub Pages (rama `main`, carpeta raíz) con dominio propio definido en `CNAME`.

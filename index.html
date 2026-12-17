@@ -160,7 +160,8 @@ footer{background:var(--ink);color:var(--bg);font-size:14px}footer a{color:var(-
     <li><a href="https://www.suseso.gob.cl/612/w3-article-577932.html">Dictamen SUSESO 59327-2018</a></li>
     <li><a href="https://www.suseso.gob.cl/">Superintendencia de Seguridad Social (SUSESO): subsidio mínimo y Compendio</a></li>
     <li><a href="https://www.ine.gob.cl/">INE: Índice de Precios al Consumidor</a></li>
-    <li><a href="https://mindicador.cl/">mindicador.cl: fuente usada para cargar el IPC automáticamente</a></li>
+    <li><a href="https://mindicador.cl/">mindicador.cl: respaldo para cargar el IPC de meses que aún no están en nuestra tabla</a></li>
+    <li><a href="https://www.sii.cl/valores_y_fechas/utm/utm2026.htm">SII: variación mensual del IPC usada en la calculadora</a></li>
   </ul>
   <p class="small">Subsidio mínimo usado: $5.791 diarios desde enero 2026 y $5.947 desde mayo 2026 (SUSESO). Reglas del cálculo: <span id="ver"></span>.</p>
 </div></section>
@@ -183,8 +184,8 @@ const fecha = d => d.toLocaleDateString('es-CL',{day:'numeric',month:'short',yea
 const PAGA = {ccaf:'la Caja de Compensación a la que está afiliado tu empleador', fonasa:'la COMPIN (Fonasa), ya que tu empleador no tiene Caja de Compensación', isapre:'tu Isapre'};
 
 // Ejemplo marcado: prenatal desde el 1 de diciembre de 2026.
-const EJ = {inicio:'2026-12-01', b1:[900000,900000,900000], b2:[600000,600000,600000,600000,600000,600000], ipc:[0.3,0.4,0.2,0.5,0.6,0.1,0.4]};
-let ipcSrc = 'ejemplo';
+const EJ = {inicio:'2026-12-01', b1:[900000,900000,900000], b2:[600000,600000,600000,600000,600000,600000]};
+let ipcSrc = 'incompleto';
 
 const fila = k => `<tr><td id="l${k}"></td><td><input id="r${k}" inputmode="numeric" aria-label="Remuneración neta mes ${k}"></td><td><input id="s${k}" inputmode="numeric" aria-label="Subsidios mes ${k}"></td></tr>`;
 $('tb1').innerHTML = [1,2,3].map(fila).join('');
@@ -197,7 +198,6 @@ const setEj = () => {
   $('inicio').value = EJ.inicio;
   [1,2,3].forEach((k,i) => { $('r'+k).value = EJ.b1[i].toLocaleString('es-CL'); $('s'+k).value = ''; });
   [8,9,10,11,12,13].forEach((k,i) => { $('r'+k).value = EJ.b2[i].toLocaleString('es-CL'); $('s'+k).value = ''; });
-  EJ.ipc.forEach((v,i) => $('i'+i).value = String(v).replace('.', ','));
 };
 
 const mesInicio = () => { const v = $('inicio').value; return v ? v.slice(0,7) : null; };
@@ -212,19 +212,28 @@ const etiquetas = () => {
   if (mi !== lastMes) { lastMes = mi; cargarIPC(y,m); }
 };
 
-// Carga automática del IPC desde mindicador.cl (datos INE/Banco Central). Si falla, quedan los campos para ingreso manual.
+// IPC: primero la tabla oficial de calc.js; solo si falta algún mes se consulta mindicador.cl. Lo que no aparezca queda vacío para ingreso manual.
 async function cargarIPC(y, m) {
-  const meses = Calc.mesesIPC(y,m), años = [...new Set(meses.map(x => x.y))];
+  const meses = Calc.mesesIPC(y,m), mi = mesInicio();
+  // Nunca pisa un campo con valor: así no se pierde lo que la usuaria escriba mientras carga.
+  const poner = vals => {
+    vals.forEach((v,i) => { if (v != null && $('i'+i).value === '') $('i'+i).value = String(v).replace('.', ','); });
+    return vals.every(v => v != null);
+  };
+  meses.forEach((_,i) => $('i'+i).value = '');
+  const tabla = meses.map(x => Calc.ipcMes(x.y, x.m));
+  ipcSrc = poner(tabla) ? 'oficial' : 'incompleto';
+  if (ipcSrc === 'oficial') return;
+  const años = [...new Set(meses.filter((_,i) => tabla[i] === null).map(x => x.y))];
   try {
     const series = await Promise.all(años.map(a => fetch(`https://mindicador.cl/api/ipc/${a}`).then(r => { if (!r.ok) throw 0; return r.json(); })));
+    if (mesInicio() !== mi) return;
     const mapa = {};
     series.forEach(s => s.serie.forEach(p => mapa[p.fecha.slice(0,7)] = p.valor));
-    const vals = meses.map(x => mapa[`${x.y}-${String(x.m).padStart(2,'0')}`]);
-    if (mesInicio() !== `${y}-${String(m).padStart(2,'0')}`) return;
-    vals.forEach((v,i) => $('i'+i).value = v == null ? '' : String(v).replace('.', ','));
-    ipcSrc = vals.some(v => v == null) ? 'incompleto' : 'oficial';
-  } catch { if (ipcSrc !== 'ejemplo') ipcSrc = 'manual'; }
-  calc();
+    const completo = poner(meses.map((x,i) => tabla[i] ?? mapa[`${x.y}-${String(x.m).padStart(2,'0')}`]));
+    if (completo && ipcSrc === 'incompleto') ipcSrc = 'oficial';
+    calc();
+  } catch {}
 }
 
 const val = k => { const r = num($('r'+k).value), s = num($('s'+k).value); return r === null && s === null ? null : (r||0) + (s||0); };
@@ -234,7 +243,7 @@ function calc() {
   const ipcVals = [0,1,2,3,4,5,6].map(i => dec($('i'+i).value));
   const ipc = ipcVals.some(v => v === null) ? null : Calc.ipcAcumulado(ipcVals);
   $('ipcAcc').textContent = ipc === null ? 'faltan meses' : pct(ipc);
-  const SRC = {ejemplo:['Valores de ejemplo',0], oficial:['Cargado automáticamente',1], manual:['Ingresado por ti',0], incompleto:['Faltan meses aún no publicados',0]};
+  const SRC = {oficial:['Cargado automáticamente',1], manual:['Ingresado por ti',0], incompleto:['Faltan meses',0]};
   $('ipcSrc').textContent = SRC[ipcSrc][0]; $('ipcSrc').className = 'tag' + (SRC[ipcSrc][1] ? ' on' : '');
   const parcial = $('pppP').checked;
   $('padreMax').textContent = `Máximo ${parcial ? 12 : 6}, al final del período`;
@@ -246,8 +255,7 @@ function calc() {
     nacidos: dec($('nac').value) || 1, semanas: dec($('sem').value), peso: dec($('peso').value), ppp: parcial ? 'parcial' : 'completa', semanasPadre: dec($('padre').value) || 0});
 
   const avisos = [...r.avisos];
-  if (ipcSrc === 'ejemplo') avisos.unshift('El IPC es de ejemplo: reemplázalo por la variación oficial del INE.');
-  if (ipcSrc === 'incompleto') avisos.unshift('Aún no se publica el IPC de algún mes necesario: el resultado definitivo debe esperar ese dato.');
+  if (ipcSrc === 'incompleto') avisos.unshift('Falta el IPC de uno o más meses. Si el INE ya lo publicó, ingrésalo a mano; si no, el resultado definitivo debe esperar ese dato.');
   const av = avisos.map(a => `<p class="warn">${a}</p>`).join('');
 
   if (!r.ok) { res.innerHTML = `<h2>Tu resultado</h2>${r.errores.map(e => `<p class="warn err">${e}</p>`).join('')}${av}`; return; }

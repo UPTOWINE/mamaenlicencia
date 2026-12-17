@@ -1,6 +1,6 @@
 // node test.js — pruebas mínimas de aceptación del documento de requerimientos.
 require('./calc.js');
-const { calcular, ipcAcumulado, mesesIPC } = globalThis.Calc;
+const { calcular, ipcAcumulado, ipcMes, mesesIPC } = globalThis.Calc;
 const assert = require('assert');
 
 const meses = (b1, b2) => ({ 1: b1, 2: b1, 3: b1, 8: b2, 9: b2, 10: b2, 11: b2, 12: b2, 13: b2 });
@@ -56,5 +56,13 @@ assert.strictEqual(r.periodos[1].dias, 133);
 r = calcular({ inicio: '2026-12', meses: meses(9e5, 6e5), ipc: 0, ppp: 'completa', semanasPadre: 9 });
 assert.strictEqual(r.periodos[2].dias, 84 - 42);
 assert.strictEqual(r.periodos[3].dias, 42);
+
+// Tabla oficial del IPC: prenatal dic-2026 usa abr a oct 2026; un mes sin publicar devuelve null, y 0 no es "falta".
+const tabla = mesesIPC(2026, 12).map(x => ipcMes(x.y, x.m));
+assert.deepStrictEqual(tabla, [1.3, 0.2, 0, 0.1, 0.6, 0.4, 0.5]);
+assert.strictEqual(Math.round(ipcAcumulado(tabla) * 100) / 100, 3.14);
+assert.strictEqual(ipcMes(2025, 12), -0.2);
+assert.strictEqual(ipcMes(2023, 12), null);
+assert.strictEqual(ipcMes(2099, 1), null);
 
 console.log('OK: todas las pruebas pasan');
