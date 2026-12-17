@@ -219,13 +219,13 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
     <li><a href="https://www.sii.cl/valores_y_fechas/utm/utm2026.htm">SII: variación mensual del IPC usada en la calculadora</a></li>
   </ul>
   <p class="small">Subsidio mínimo usado: $5.791 diarios desde enero 2026 y $5.947 desde mayo 2026 (SUSESO). Reglas del cálculo: <span id="ver"></span>.</p>
-  <div class="ig"><div><h2>No pases por esto sola</h2><p>Encuentra orientación y apoyo gratuito sobre licencias médicas y permisos maternales en nuestro Instagram.</p></div><a class="btn" href="https://www.instagram.com/mamasenlicencia_cl/">Ir a @mamasenlicencia_cl</a></div>
+  <div class="ig"><div><h2>No pases por esto sola</h2><p>Encuentra orientación y apoyo gratuito sobre licencias médicas y permisos maternales en nuestro Instagram.</p></div><a class="btn" id="ig" href="https://www.instagram.com/mamasenlicencia_cl/">Ir a @mamasenlicencia_cl</a></div>
 </div></section>
 
 <svg class="fwave" viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C300 100 520 0 800 30s440 60 640 0v70H0z" fill="#48ccb4"/><path d="M0 66C300 112 520 26 800 54s440 50 640 6v40H0z" fill="#084c52"/></svg>
 <footer><div class="wrap">
   <p><b>Mamás en Licencia</b> · mamaenlicencia.cl · Orientación para madres trabajadoras.</p>
-  <p>Esta calculadora entrega una <b>estimación referencial</b> para trabajadoras dependientes del sector privado. No determina tu derecho al beneficio ni garantiza montos: la cifra final la fija la entidad pagadora con tus liquidaciones. Independientes, funcionarias públicas, mujeres sin contrato vigente o con varios empleadores requieren un cálculo distinto. No guardamos tus datos.</p>
+  <p>Esta calculadora entrega una <b>estimación referencial</b> para trabajadoras dependientes del sector privado. No determina tu derecho al beneficio ni garantiza montos: la cifra final la fija la entidad pagadora con tus liquidaciones. Independientes, funcionarias públicas, mujeres sin contrato vigente o con varios empleadores requieren un cálculo distinto. No guardamos tus datos. Contamos de forma anónima las visitas y los cálculos hechos, sin cookies y sin registrar tus montos, fechas ni resultados.</p>
 </div></footer>
 
 <script src="calc.js"></script>
@@ -244,6 +244,18 @@ const PAGA = {ccaf:'la Caja de Compensación a la que está afiliado tu empleado
 // Ejemplo marcado: prenatal desde el 1 de diciembre de 2026.
 const EJ = {inicio:'2026-12-01', b1:[900000,900000,900000], b2:[600000,600000,600000,600000,600000,600000]};
 let ipcSrc = 'incompleto';
+
+// Conteo anónimo en GoatCounter, sin cookies ni código externo. Solo viaja el nombre del evento: nunca montos, fechas ni resultados.
+const GOAT = 'https://mamaenlicencia.goatcounter.com/count';
+const contar = (p, t, evento = true) => {
+  if (!/(^|\.)mamaenlicencia\.cl$/.test(location.hostname)) return;
+  const q = new URLSearchParams({p, t, s: [screen.width, screen.height, devicePixelRatio || 1], rnd: Math.random().toString(36).slice(2, 7)});
+  if (evento) q.set('e', 'true'); else if (document.referrer) q.set('r', document.referrer);
+  if (navigator.webdriver) q.set('b', 153);
+  try { navigator.sendBeacon(`${GOAT}?${q}`); } catch {}
+};
+// Un cálculo por visita: con ingresos escritos por la usuaria, resultado válido y 3 segundos sin cambios.
+let ingresoPropio = false, contado = false, espera;
 
 const fila = k => `<tr><td id="l${k}"></td><td data-l="Remuneración neta"><input id="r${k}" inputmode="numeric" aria-label="Remuneración neta mes ${k}"></td><td data-l="Subsidios"><input id="s${k}" inputmode="numeric" aria-label="Subsidios mes ${k}"></td></tr>`;
 $('tb1').innerHTML = [1,2,3].map(fila).join('');
@@ -338,6 +350,7 @@ async function descargar(d) {
 }
 
 function calc() {
+  clearTimeout(espera);
   etiquetas();
   const ipcVals = [0,1,2,3,4,5,6].map(i => dec($('i'+i).value));
   const ipc = ipcVals.some(v => v === null) ? null : Calc.ipcAcumulado(ipcVals);
@@ -361,6 +374,7 @@ function calc() {
   if (!r.ok) { res.innerHTML = `<h2>Tu resultado</h2>${r.errores.map(e => `<p class="warn err">${e}</p>`).join('')}${av}`; return; }
 
   barra(`Tu subsidio diario<b>${clp(r.diario)}</b>`);
+  if (ingresoPropio && !contado) espera = setTimeout(() => { contado = true; contar('calculo', 'Cálculo completado'); }, 3000);
   const mx = Math.max(r.B1, r.B2), b1min = r.B1 <= r.B2;
   const [y,m,d] = $('inicio').value.split('-').map(Number);
   let t = new Date(y, m-1, d);
@@ -395,13 +409,13 @@ function calc() {
     <p class="warn noprint" id="pdfMsg" role="status"></p>`;
   const dif = () => { const v = num($('recibido').value); $('dif').innerHTML = v === null ? '' : `Diferencia: <b>${clp(r.totalMadre - v)}</b> ${r.totalMadre - v > 0 ? 'a tu favor según esta estimación. Puedes pedir la revisión a la entidad pagadora o reclamar a la SUSESO.' : ''}`; };
   $('recibido').oninput = dif; dif();
-  $('pdf').onclick = () => descargar(datosPDF(r, per, avisos));
+  $('pdf').onclick = () => { if ($('ejemplo').hidden) contar('pdf', 'PDF descargado'); descargar(datosPDF(r, per, avisos)); };
   $('copiar').onclick = async e => {
     const txt = [`Subsidio maternal estimado (mamaenlicencia.cl, ${Calc.VERSION})`, `Inicio prenatal: ${$('inicio').value}`,
       `Base 1: ${clp(Math.round(r.B1))} · Base 2: ${clp(Math.round(r.B2))} (IPC ${pct(r.ipc)})`, `Subsidio diario: ${clp(r.diario)}`,
       ...per.map(p => `${p.nombre} (${p.quien}): ${p.dias} días, ${fecha(p.desde)} a ${fecha(p.hasta)}${p.total == null ? '' : ', ' + clp(p.total)}`),
       `Total madre: ${clp(r.totalMadre)}`, 'Estimación referencial; no reemplaza la liquidación oficial.'].join('\n');
-    try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copiado'; } catch { e.target.textContent = 'No se pudo copiar'; }
+    try { await navigator.clipboard.writeText(txt); e.target.textContent = 'Copiado'; if ($('ejemplo').hidden) contar('resumen', 'Resumen copiado'); } catch { e.target.textContent = 'No se pudo copiar'; }
   };
 }
 
@@ -412,11 +426,13 @@ ob.observe($('form')); ob.observe($('res'));
 
 setEj();
 document.querySelectorAll('#tb1 input,#tb2 input').forEach(el => el.addEventListener('blur', () => fmt(el)));
-$('form').addEventListener('input', e => { if (/^i\d$/.test(e.target.id)) ipcSrc = 'manual'; $('ejemplo').hidden = true; calc(); });
+$('form').addEventListener('input', e => { if (/^i\d$/.test(e.target.id)) ipcSrc = 'manual'; if (/^[rs]\d+$/.test(e.target.id)) ingresoPropio = true; $('ejemplo').hidden = true; calc(); });
 $('form').addEventListener('change', calc);
 $('form').addEventListener('submit', e => e.preventDefault());
 $('limpiar').onclick = () => { document.querySelectorAll('#tb1 input,#tb2 input').forEach(el => el.value = ''); $('ejemplo').hidden = true; calc(); };
+$('ig').onclick = () => contar('instagram', 'Clic al Instagram');
 calc();
+contar('/', document.title, false);
 }
 </script>
 </body>
