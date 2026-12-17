@@ -56,6 +56,11 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:6px 6px 6px 0;vertical-align:middle}th{font-size:13px;color:var(--soft)}
 td input{margin:0}
 tbody[hidden],button[hidden]{display:none!important}#mas{margin-top:12px}
+#verCond{width:100%;justify-content:space-between;gap:12px;min-height:60px;margin-bottom:16px;padding:12px 20px;border-radius:16px;background:var(--lime);border-color:var(--lime);color:var(--ink);font-size:17px;font-weight:800;text-align:left}#verCond:hover{border-color:var(--teal)}#verCond svg{flex:none}
+dialog{border:0;border-radius:24px;padding:0;width:min(760px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;color:var(--ink);background:var(--card);box-shadow:0 20px 60px rgb(8 76 82/.35)}dialog::backdrop{background:rgb(8 76 82/.65)}html:has(dialog[open]){overflow:hidden}
+.dc{padding:clamp(18px,3vw,30px)}.dh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.dh h2{margin:0;outline:0}.dh button{flex:none;width:46px;padding:0;justify-content:center}
+.cond{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px}.cond section{background:var(--mist);border-radius:18px;padding:18px 20px}.cond h3{margin:0 0 10px;color:var(--teal)}
+.cond ul{list-style:none;margin:0;padding:0}.cond li{position:relative;padding:7px 0 7px 30px}.cond li::before{content:"";position:absolute;left:5px;top:11px;width:7px;height:13px;border:solid var(--teal);border-width:0 3px 3px 0;transform:rotate(45deg)}
 input[type=date]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}
 #barra{display:none}.acc{display:flex;gap:10px;flex-wrap:wrap}#pdfMsg:empty{display:none}
 @media(max-width:900px){
@@ -133,6 +138,7 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
 <section id="calc" class="band"><div class="wrap">
   <div class="grid">
   <form id="form" class="card" autocomplete="off">
+    <button type="button" id="verCond" aria-haspopup="dialog">Condiciones de pago<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="13" fill="#0b6b70"/><path d="M13 12v6.500M13 7.600v.1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
     <p class="warn" id="ejemplo"><span>Está cargado un <b>ejemplo</b>. Reemplaza los montos con los de tus liquidaciones.</span><button type="button" id="limpiar">Borrar ejemplo</button></p>
 
     <fieldset>
@@ -191,6 +197,27 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
   <div id="barra"><span id="barraTxt"></span><a class="btn" href="#res">Ver resultado</a></div>
   </div>
 </div></section>
+
+<dialog id="cond" aria-labelledby="condT"><div class="dc">
+  <div class="dh"><h2 id="condT" tabindex="-1" autofocus>Condiciones de pago</h2><button type="button" data-cerrar aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/></svg></button></div>
+  <div class="cond">
+    <section><h3>Trabajadoras dependientes</h3><ul>
+      <li>Contrato de trabajo vigente.</li>
+      <li>6 meses de afiliación al sistema de AFP.</li>
+      <li>Al menos 3 meses cotizados en los últimos 6 meses.</li>
+      <li>Licencia médica válidamente emitida por ginecólogo o matrona.</li>
+    </ul></section>
+    <section><h3>Trabajadoras independientes</h3><ul>
+      <li>Licencia médica válidamente emitida por ginecólogo o matrona.</li>
+      <li>12 meses de afiliación al sistema de salud.</li>
+      <li>Al menos 6 meses cotizados en los últimos 12 meses.</li>
+      <li>Tener pagada la cotización del mes anterior al inicio del prenatal.</li>
+    </ul></section>
+  </div>
+  <p class="warn"><b>¿Emites boletas de honorarios?</b> Si cotizas a través de la Operación Renta, los requisitos de afiliación y cotizaciones se entienden cumplidos desde el 1 de julio del año en que pagaste hasta el 30 de junio del siguiente.</p>
+  <p class="small">Esta calculadora estima el monto solo para trabajadoras dependientes. Fuente: <a href="https://www.suseso.gob.cl/605/w3-article-796507.html" target="_blank" rel="noopener">SUSESO</a>.</p>
+  <button type="button" class="pri" data-cerrar>Entendido</button>
+</div></dialog>
 
 <section id="como" class="band"><div class="wrap">
   <h2>¿Cómo se hace el cálculo?</h2>
@@ -434,6 +461,9 @@ document.querySelectorAll('tbody input').forEach(el => el.addEventListener('blur
 $('form').addEventListener('input', e => { if (/^i\d$/.test(e.target.id)) ipcSrc = 'manual'; if (/^[rs]\d+$/.test(e.target.id)) ingresoPropio = true; if ([8,9,10].some(k => val(k) === 0)) masMeses(true); $('ejemplo').hidden = true; calc(); });
 $('form').addEventListener('change', calc);
 $('form').addEventListener('submit', e => e.preventDefault());
+$('verCond').onclick = () => $('cond').showModal();
+// Cierra con los botones o tocando fuera de la ventana (Esc lo maneja el navegador).
+$('cond').onclick = e => { if (e.target === $('cond') || e.target.closest('[data-cerrar]')) $('cond').close(); };
 $('mas').onclick = () => { masMeses(true); $('r11').focus(); };
 $('limpiar').onclick = () => { document.querySelectorAll('tbody input').forEach(el => el.value = ''); masMeses(false); $('ejemplo').hidden = true; calc(); };
 $('ig').onclick = () => contar('instagram', 'Clic al Instagram');
