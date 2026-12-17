@@ -1,7 +1,7 @@
 // Motor de cálculo del subsidio maternal (trabajadora dependiente, sector privado).
 // Sin DOM: lo usan index.html y test.js. Referencias: DFL 44 art. 8, Ley 20.545, Compendio SUSESO.
 {
-  const VERSION = 'reglas 2026-12 v1.0';
+  const VERSION = 'reglas 2026-12 v1.1';
 
   // Subsidio mínimo diario por vigencia [año, mes(1-12), valor]. Fuente: SUSESO.
   // ponytail: tabla a mano; agregar nueva fila cuando SUSESO publique otro valor.
@@ -16,6 +16,17 @@
   };
   const ipcMes = (y, m) => IPC[y]?.[m - 1] ?? null;
 
+  // Tope imponible mensual (UF) por vigencia [año, mes, UF]. Fuente: Superintendencia de Pensiones (DL 3.500, art. 16).
+  // ponytail: tabla a mano; agregar fila cada enero/febrero, cuando la SP publique el nuevo tope.
+  const TOPES = [[2024, 1, 84.3], [2025, 1, 87.8], [2026, 1, 89.9], [2026, 2, 90.0]];
+  // Valor de la UF el último día de cada mes, enero a diciembre. Fuente: SII (sii.cl, valores y fechas, UF).
+  // ponytail: tabla a mano; agregar el valor de cada mes cuando el SII lo publique (se conoce hacia el día 10 del mes anterior).
+  const UF = {
+    2024: [36733.04, 36856.50, 37093.52, 37261.98, 37438.91, 37571.86, 37578.95, 37754.47, 37910.42, 37971.42, 38247.92, 38416.69],
+    2025: [38384.41, 38647.94, 38894.11, 39075.41, 39189.45, 39267.07, 39179.01, 39383.07, 39485.65, 39597.67, 39643.59, 39727.96],
+    2026: [39706.07, 39790.63, 39841.72, 40120.20, 40610.69, 40820.31, 40844.79, 40873.77, 41057.20, 41247.63, 41439.89, 41678.50],
+  };
+
   // Mes como entero (año*12 + mes0) para restar meses sin pelear con Date.
   const idx = (y, m) => y * 12 + (m - 1);
   const ym = i => ({ y: Math.floor(i / 12), m: (i % 12) + 1 });
@@ -24,6 +35,17 @@
     let v = null;
     for (const [a, b, val] of MINIMOS) if (idx(a, b) <= idx(y, m)) v = val;
     return v;
+  };
+
+  // Tope imponible del mes en pesos: UF del tope × UF del último día del mes. Si la UF de ese mes aún no está
+  // en la tabla se usa la última conocida; antes de 2024 no hay datos y no se aplica tope (null).
+  const topeMes = (y, m) => {
+    let uf = null;
+    for (const [a, b, val] of TOPES) if (idx(a, b) <= idx(y, m)) uf = val;
+    if (uf === null) return null;
+    let v = UF[y]?.[m - 1];
+    if (v === undefined) { const ult = Math.max(...Object.keys(UF).map(Number)); v = UF[ult].filter(x => x != null).at(-1); }
+    return { uf, pesos: Math.round(uf * v) };
   };
 
   // Variación acumulada por producto de factores mensuales, nunca sumando %.
@@ -37,7 +59,11 @@
     const errores = [], avisos = [];
     const [y, m] = d.inicio.split('-').map(Number);
     const M = idx(y, m);
-    const mes = k => ({ k, ...ym(M - k), v: d.meses[k] ?? null });
+    // La remuneración neta sale de la imponible con tope (DFL 44 art. 7; DL 3.500 art. 16): ningún mes puede superar el tope.
+    const mes = k => {
+      const x = ym(M - k), v = d.meses[k] ?? null, t = topeMes(x.y, x.m);
+      return t && v > t.pesos ? { k, ...x, v: t.pesos, ingresado: v, tope: t } : { k, ...x, v };
+    };
 
     // B1: tres meses más próximos (M-1..M-3) / 90.
     const b1Meses = [1, 2, 3].map(mes);
@@ -59,6 +85,8 @@
       if (ipc === null || ipc === undefined || Number.isNaN(ipc)) errores.push('Falta la variación del IPC para reajustar la Base 2.');
       else B2 = B2base * (1 + ipc / 100) * 1.10;
     }
+
+    const topados = [...b1Meses, ...b2Meses].filter(x => x.tope);
 
     if (errores.length) return { ok: false, errores, avisos, b1Meses, b2Ventana, b2Meses, B1, B2base, version: VERSION };
 
@@ -88,8 +116,8 @@
     if (semPadre) periodos.push({ nombre: 'Postnatal parental traspasado', quien: 'Padre', dias: semPadre * 7, diario: null, total: null });
     const totalMadre = periodos.filter(p => p.quien === 'Madre').reduce((s, p) => s + p.total, 0);
 
-    return { ok: true, errores, avisos, version: VERSION, b1Meses, b2Ventana, b2Meses, B1, B2base, B2, ipc, minimo, usaMinimo, diario, equivalente30: diario * 30, prematuro, periodos, totalMadre };
+    return { ok: true, errores, avisos, version: VERSION, b1Meses, b2Ventana, b2Meses, B1, B2base, B2, ipc, minimo, usaMinimo, diario, equivalente30: diario * 30, prematuro, periodos, totalMadre, topados };
   }
 
-  globalThis.Calc = { calcular, ipcAcumulado, ipcMes, mesesIPC, minimoVigente, VERSION };
+  globalThis.Calc = { calcular, ipcAcumulado, ipcMes, mesesIPC, minimoVigente, topeMes, VERSION };
 }

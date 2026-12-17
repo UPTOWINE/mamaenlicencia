@@ -1,6 +1,6 @@
 // node test.js — pruebas mínimas de aceptación del documento de requerimientos.
 require('./calc.js');
-const { calcular, ipcAcumulado, ipcMes, mesesIPC } = globalThis.Calc;
+const { calcular, ipcAcumulado, ipcMes, mesesIPC, topeMes } = globalThis.Calc;
 const assert = require('assert');
 
 const meses = (b1, b2) => ({ 1: b1, 2: b1, 3: b1, 8: b2, 9: b2, 10: b2, 11: b2, 12: b2, 13: b2 });
@@ -64,5 +64,21 @@ assert.strictEqual(Math.round(ipcAcumulado(tabla) * 100) / 100, 3.14);
 assert.strictEqual(ipcMes(2025, 12), -0.2);
 assert.strictEqual(ipcMes(2023, 12), null);
 assert.strictEqual(ipcMes(2099, 1), null);
+
+// Tope imponible: 89,9 UF en enero de 2026 y 90 UF desde febrero, por la UF del último día del mes.
+assert.deepStrictEqual(topeMes(2026, 11), { uf: 90, pesos: 3729590 });
+assert.strictEqual(topeMes(2026, 1).uf, 89.9);
+assert.strictEqual(topeMes(2025, 6).uf, 87.8);
+assert.strictEqual(topeMes(2023, 12), null);
+assert.strictEqual(topeMes(2027, 3).pesos, Math.round(90 * 41678.5)); // UF aún no publicada: usa la última conocida
+
+// Sueldo sobre el tope: cada mes se limita al tope de ese mes. B1 = (3.695.148 + 3.712.287 + 3.729.590) / 90.
+r = calcular({ inicio: '2026-12', meses: meses(5e6, 5e6), ipc: 0 });
+assert.strictEqual(r.topados.length, 6);
+assert.strictEqual(r.diario, Math.round((3695148 + 3712287 + 3729590) / 90));
+assert.strictEqual(Math.round(r.B2base), Math.round((3610818 + 3585755 + 3581157) / 90));
+assert.strictEqual(r.b1Meses[0].ingresado, 5e6);
+// Bajo el tope no cambia nada.
+assert.strictEqual(calcular({ inicio: '2026-12', meses: meses(900000, 600000), ipc: 0 }).topados.length, 0);
 
 console.log('OK: todas las pruebas pasan');

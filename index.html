@@ -185,6 +185,7 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
     <fieldset>
       <legend>Tus ingresos mes a mes</legend>
       <p class="hint">Ingresa la <b>remuneración neta</b> de cada mes (imponible menos AFP, salud, cesantía e impuesto) y, aparte, los <b>subsidios</b> que recibiste ese mes (por ejemplo, otra licencia). No uses el líquido depositado en el banco: puede incluir anticipos o descuentos que no corresponden. Deja vacío lo que no sepas y pon 0 si no tuviste ingresos.</p>
+      <p class="hint">Hay un <b>tope legal</b>: el subsidio se calcula con una remuneración imponible de hasta 90 UF al mes en 2026 (unos $3,7 millones; 89,9 UF en enero). Aunque ganes más, si tu imponible lo superó, calcula la remuneración neta sobre ese tope.</p>
       <h3>Base 1: los 3 meses antes del prenatal</h3>
       <table><thead><tr><th>Mes</th><th>Remuneración neta</th><th>Subsidios</th></tr></thead><tbody id="tb1"></tbody></table>
       <h3>Base 2: 3 meses previos a la concepción</h3>
@@ -234,6 +235,7 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
     <li><b>Base 1</b>Suma de remuneraciones netas y subsidios de los 3 meses antes de iniciar el prenatal, dividida por 90.</li>
     <li><b>Base 2</b>Hasta 3 meses con ingresos entre el 8.º y 13.º mes antes del prenatal (antes del embarazo), divididos por 30 por cada mes.</li>
     <li><b>IPC + 10%</b>La Base 2 se reajusta por la variación del IPC de los 7 meses anteriores al mes previo al prenatal, y luego sube un 10%.</li>
+    <li><b>Tope legal</b>Cada mes se considera con una remuneración imponible de hasta el tope: 90 UF en 2026 (89,9 UF en enero), según la UF del último día del mes. Aunque ganes más, el subsidio no lo supera.</li>
     <li><b>El menor</b>Se paga la base más baja por cada día de licencia, nunca bajo el subsidio mínimo legal. El postnatal parental a media jornada paga el 50%.</li>
   </ol>
   <h2 style="margin-top:48px">Cuántos días te corresponden</h2>
@@ -248,7 +250,9 @@ footer{background:var(--deep);color:#fff;font-size:15px;padding:8px max(5vw,16px
   <h2>Normativa y fuentes</h2>
   <ul>
     <li><a href="https://www.suseso.gob.cl/612/w3-propertyvalue-222048.html">DFL 44 de 1978, artículo 8: bases de cálculo y límite maternal</a></li>
-    <li><a href="https://www.spensiones.cl/portal/institucional/594/w3-article-16885.html">Topes imponibles 2026, Superintendencia de Pensiones</a></li>
+    <li><a href="https://www.spensiones.cl/portal/institucional/594/w3-article-16921.html">Topes imponibles definitivos 2026 (90 UF desde febrero), Superintendencia de Pensiones</a></li>
+    <li><a href="https://www.suseso.gob.cl/622/w3-propertyvalue-768467.html">SUSESO: definición de remuneración neta (DFL 44, artículo 7)</a></li>
+    <li><a href="https://www.sii.cl/valores_y_fechas/uf/uf2026.htm">SII: valor de la UF usado para el tope</a></li>
     <li><a href="https://www.suseso.gob.cl/612/w3-article-577932.html">Dictamen SUSESO 59327-2018</a></li>
     <li><a href="https://www.suseso.gob.cl/">Superintendencia de Seguridad Social (SUSESO): subsidio mínimo y Compendio</a></li>
     <li><a href="https://www.ine.gob.cl/">INE: Índice de Precios al Consumidor</a></li>
@@ -350,7 +354,7 @@ const val = k => { const r = num($('r'+k).value), s = num($('s'+k).value); retur
 
 const maxPadre = () => $('pppP').checked ? 12 : 6;
 const datosPDF = (r, per, avisos) => {
-  const mm = l => l.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}`).join(' + '), v = num($('recibido').value), dif = v === null ? 0 : r.totalMadre - v;
+  const mm = l => l.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}${x.tope ? ' (tope)' : ''}`).join(' + '), v = num($('recibido').value), dif = v === null ? 0 : r.totalMadre - v;
   const nd = id => dec($(id).value), op = s => s === null ? 'no indicado' : s;
   return {
     logo: document.querySelector('.logo path').getAttribute('d'),
@@ -409,6 +413,7 @@ function calc() {
     nacidos: dec($('nac').value) || 1, semanas: dec($('sem').value), peso: dec($('peso').value), ppp: parcial ? 'parcial' : 'completa', semanasPadre: dec($('padre').value) || 0});
 
   const avisos = [...r.avisos];
+  if (r.ok && r.topados.length) avisos.push(`Lo ingresado en ${r.topados.map(x => `${MES[x.m-1]} ${x.y}`).join(", ")} supera el tope legal de ${[...new Set(r.topados.map(x => x.tope.uf.toLocaleString("es-CL")))].join(" y ")} UF, así que se usó el tope de cada mes (${(p => p[0] === p.at(-1) ? clp(p[0]) : `entre ${clp(p[0])} y ${clp(p.at(-1))}`)(r.topados.map(x => x.tope.pesos).sort((a, b) => a - b))}, según la UF del último día del mes). Como la remuneración neta se calcula sobre el imponible con tope, descontando tus cotizaciones e impuesto, tu subsidio real puede ser algo menor.`);
   if (ipcSrc === 'incompleto') avisos.unshift('Falta el IPC de uno o más meses. Si el INE ya lo publicó, ingrésalo a mano; si no, el resultado definitivo debe esperar ese dato.');
   const av = avisos.map(a => `<p class="warn">${a}</p>`).join('');
 
@@ -440,8 +445,8 @@ function calc() {
     <p class="small">Lo paga ${PAGA[$('salud').value]}. Antes del pago puede descontarse la cotización de cesantía de cargo tuyo. ${r.prematuro ? 'Se aplicó la extensión por prematurez o bajo peso.' : ''}</p>
     ${av}
     <details class="noprint"><summary>Detalle de meses usados</summary>
-      <p class="small">Base 1: ${r.b1Meses.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}`).join(' · ')} ÷ 90.<br>
-      Base 2: ${r.b2Meses.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}`).join(' · ')} ÷ ${30*r.b2Meses.length} = ${clp(Math.round(r.B2base))}, × ${(1+r.ipc/100).toLocaleString('es-CL',{maximumFractionDigits:4})} (IPC) × 1,10.<br>
+      <p class="small">Base 1: ${r.b1Meses.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}${x.tope ? ' (tope)' : ''}`).join(' · ')} ÷ 90.<br>
+      Base 2: ${r.b2Meses.map(x => `${MES[x.m-1]} ${x.y} ${clp(x.v)}${x.tope ? ' (tope)' : ''}`).join(' · ')} ÷ ${30*r.b2Meses.length} = ${clp(Math.round(r.B2base))}, × ${(1+r.ipc/100).toLocaleString('es-CL',{maximumFractionDigits:4})} (IPC) × 1,10.<br>
       ${Calc.VERSION}. Calculado el ${fecha(new Date())}.</p>
     </details>
     <label for="recibido" class="noprint" style="margin-top:14px">¿Cuánto te pagaron? <small>Opcional, para comparar con el total</small><input id="recibido" inputmode="numeric" value="${$('recibido')?.value ?? ''}"></label>
